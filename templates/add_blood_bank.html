@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Add Blood Bank | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center my-3">
+    <div class="col-lg-8">
+      <div class="mb-3">
+        <a href="{{ url_for('admin_inventory') }}" class="text-decoration-none fw-semibold">
+          &larr; Back to Blood Bank Directory
+        </a>
+      </div>
+
+      <div class="card card-clinical">
+        <div class="card-header card-header-dark py-3">
+          <h5 class="mb-0">Register New Blood Bank (Constraint Validation Active)</h5>
+        </div>
+        <div class="card-body p-4">
+          <form method="post" action="{{ url_for('add_blood_bank') }}" class="needs-clinical-validation" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="bankName">Blood Bank Name *</label>
+                <input type="text" class="form-control" id="bankName" name="bank_name"
+                       value="{{ form_data.get('bank_name', '') }}" placeholder="City Central Blood Bank" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="licenseNo">License Number (UNIQUE) *</label>
+                <input type="text" class="form-control" id="licenseNo" name="license_no"
+                       value="{{ form_data.get('license_no', '') }}" placeholder="KA-BLR-BB-001" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="bankAddress">Street Address *</label>
+                <input type="text" class="form-control" id="bankAddress" name="address"
+                       value="{{ form_data.get('address', '') }}" placeholder="MG Road, Bengaluru" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="bankCity">City *</label>
+                <input type="text" class="form-control" id="bankCity" name="city"
+                       value="{{ form_data.get('city', '') }}" placeholder="Bengaluru" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="bankContact">24x7 Contact Number *</label>
+                <input type="text" class="form-control" id="bankContact" name="contact_no"
+                       value="{{ form_data.get('contact_no', '') }}" placeholder="080-25581234" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="bankEmail">Official Email (UNIQUE) *</label>
+                <input type="email" class="form-control" id="bankEmail" name="email"
+                       value="{{ form_data.get('email', '') }}" placeholder="contact@cityblood.org" required>
+              </div>
+
+              <div class="col-12 pt-2">
+                <button type="submit" class="btn btn-crimson w-100 py-2">
+                  Submit Blood Bank Record
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

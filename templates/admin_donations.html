@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Log Blood Donation | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="row g-4">
+    <!-- Left Card: Log New Verified Blood Donation -->
+    <div class="col-lg-5">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-green py-3">
+          <h6 class="mb-0">Log New Verified Blood Donation</h6>
+        </div>
+        <div class="card-body p-4">
+          <form method="post" action="{{ url_for('admin_donations_log') }}" class="needs-clinical-validation" novalidate>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="donorSelect">Select Verified Donor *</label>
+              <select class="form-select" id="donorSelect" name="donor_id" required>
+                {% for d in donors_list %}
+                  <option value="{{ d.donor_id }}">
+                    {{ d.full_name }} (ID: {{ d.donor_id }} | Group: {{ d.blood_group }} | {{ d.city }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="bankSelect">Collecting Blood Bank *</label>
+              <select class="form-select" id="bankSelect" name="bank_id" required>
+                {% for b in banks_list %}
+                  <option value="{{ b.bank_id }}">{{ b.bank_name }} ({{ b.city }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="donationDate">Donation Date *</label>
+              <input type="date" class="form-control" id="donationDate" name="donation_date"
+                     value="{{ today_str }}" required>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="unitsDonated">Units Donated (1-2) *</label>
+                <input type="number" class="form-control" id="unitsDonated" name="units_donated"
+                       min="1" max="2" value="1" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="hbLevel">Hemoglobin (&ge;12.5 g/dL) *</label>
+                <input type="number" step="0.01" class="form-control" id="hbLevel" name="hemoglobin_level"
+                       min="12.50" value="13.80" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+              Save Donation &amp; Auto-Sync Stock
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Card: Recent Verified Donations -->
+    <div class="col-lg-7">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-dark py-3">
+          <h6 class="mb-0">Recent Verified Donations (donation_records)</h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-clinical mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Donor</th>
+                  <th>Grp</th>
+                  <th>Blood Bank</th>
+                  <th>Date</th>
+                  <th>Units</th>
+                  <th>Hb</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if recent_donations %}
+                  {% for rec in recent_donations %}
+                    <tr>
+                      <td class="fw-semibold">#{{ rec.donation_id }}</td>
+                      <td>{{ rec.donor_name }}</td>
+                      <td><span class="badge bg-secondary">{{ rec.blood_group }}</span></td>
+                      <td>{{ rec.bank_name }}</td>
+                      <td>{{ rec.donation_date.strftime('%Y-%m-%d') }}</td>
+                      <td>{{ rec.units_donated }}</td>
+                      <td>{{ '%.2f'|format(rec.hemoglobin_level) }}</td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                      No donations logged yet.
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

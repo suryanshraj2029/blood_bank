@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Blood Bank & Inventory CRUD | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="fw-bold mb-0">Blood Bank Directory &amp; Real-Time Inventory Management (CRUD)</h3>
+    <a href="{{ url_for('add_blood_bank') }}" class="btn btn-success fw-semibold">
+      + Add Blood Bank
+    </a>
+  </div>
+
+  <!-- Card 1: Registered Blood Banks -->
+  <div class="card card-clinical mb-4">
+    <div class="card-header card-header-navy py-2 px-3">
+      Registered Blood Banks (blood_banks Table)
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover table-clinical mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Bank Name</th>
+              <th>License No (UQ)</th>
+              <th>City</th>
+              <th>Contact</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if banks %}
+              {% for bank in banks %}
+                <tr class="{% if bank.bank_id == selected_bank_id %}table-active{% endif %}">
+                  <td>{{ bank.bank_id }}</td>
+                  <td>
+                    <a href="{{ url_for('admin_inventory', bank_id=bank.bank_id) }}"
+                       class="fw-semibold text-decoration-none text-dark">
+                      {{ bank.bank_name }}
+                    </a>
+                  </td>
+                  <td><code>{{ bank.license_no }}</code></td>
+                  <td>{{ bank.city }}</td>
+                  <td>{{ bank.contact_no }}</td>
+                  <td class="d-flex flex-wrap gap-1">
+                    <a href="{{ url_for('admin_inventory', bank_id=bank.bank_id) }}"
+                       class="btn btn-sm btn-outline-secondary">Stock</a>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editBankModal"
+                            data-action="{{ url_for('edit_blood_bank', bank_id=bank.bank_id) }}"
+                            data-name="{{ bank.bank_name }}"
+                            data-license="{{ bank.license_no }}"
+                            data-address="{{ bank.address }}"
+                            data-city="{{ bank.city }}"
+                            data-contact="{{ bank.contact_no }}"
+                            data-email="{{ bank.email }}">
+                      [Edit]
+                    </button>
+                    <form method="post" action="{{ url_for('delete_blood_bank', bank_id=bank.bank_id) }}"
+                          onsubmit="return confirm('Delete {{ bank.bank_name }}? Protected by ON DELETE RESTRICT if donations/requests exist.');">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">[Delete]</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">No blood banks registered.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Live Stock Ledger -->
+  <div class="card card-clinical">
+    <div class="card-header card-header-crimson py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>
+        Live Stock Ledger &mdash;
+        {% if selected_bank %}{{ selected_bank.bank_name }}{% else %}Select a Blood Bank{% endif %}
+        (blood_inventory Table)
+      </span>
+      <form method="get" action="{{ url_for('admin_inventory') }}" class="d-flex align-items-center gap-2">
+        <select name="bank_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for bank in banks %}
+            <option value="{{ bank.bank_id }}" {% if bank.bank_id == selected_bank_id %}selected{% endif %}>
+              {{ bank.bank_name }} ({{ bank.city }})
+            </option>
+          {% endfor %}
+        </select>
+        {% if selected_bank %}
+          <button type="button" class="btn btn-light btn-sm fw-semibold text-nowrap"
+                  data-bs-toggle="modal" data-bs-target="#addGroupStockModal">
+            + Set Group Stock
+          </button>
+        {% endif %}
+      </form>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover table-clinical mb-0">
+          <thead>
+            <tr>
+              <th>Inv ID</th>
+              <th>Blood Group</th>
+              <th>Units Available</th>
+              <th>Last Updated</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if inventory_rows %}
+              {% for inv in inventory_rows %}
+                <tr>
+                  <td>{{ inv.inventory_id }}</td>
+                  <td><span class="badge bg-secondary">{{ inv.blood_group }}</span></td>
+                  <td class="fw-bold {% if inv.units_available < 5 %}text-danger{% else %}text-success{% endif %}">
+                    {{ inv.units_available }}
+                  </td>
+                  <td>{{ inv.last_updated.strftime('%Y-%m-%d %H:%M:%S') if inv.last_updated else '-' }}</td>
+                  <td>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary fw-semibold"
+                            data-bs-toggle="modal"
+                            data-bs-target="#updateStockModal"
+                            data-inv-id="{{ inv.inventory_id }}"
+                            data-bank-id="{{ inv.bank_id }}"
+                            data-bg="{{ inv.blood_group }}"
+                            data-units="{{ inv.units_available }}">
+                      [Update Stock]
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  No inventory rows found for this blood bank. Use "+ Set Group Stock" or log a donation.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Blood Bank -->
+  <div class="modal fade" id="editBankModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <form method="post" id="editBankForm" class="needs-clinical-validation" novalidate>
+          <div class="modal-header card-header-navy">
+            <h5 class="modal-title">Edit Blood Bank Details</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Blood Bank Name *</label>
+                <input type="text" name="bank_name" id="editBankName" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">License Number (UNIQUE) *</label>
+                <input type="text" name="license_no" id="editLicenseNo" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Street Address *</label>
+                <input type="text" name="address" id="editAddress" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">City *</label>
+                <input type="text" name="city" id="editCity" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">24x7 Contact Number *</label>
+                <input type="text" name="contact_no" id="editContactNo" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Official Email (UNIQUE) *</label>
+                <input type="email" name="email" id="editEmail" class="form-control" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary fw-semibold">Save Bank Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Update Existing Stock Row -->
+  <div class="modal fade" id="updateStockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-content">
+        <form method="post" action="{{ url_for('update_inventory_stock') }}">
+          <div class="modal-header card-header-crimson">
+            <h6 class="modal-title">Update Stock (<span id="stockBloodGroupLabel"></span>)</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" name="inventory_id" id="stockInventoryId">
+            <input type="hidden" name="bank_id" id="stockBankId">
+            <label class="form-label fw-semibold">Units Available (&ge; 0)</label>
+            <input type="number" name="units_available" id="stockUnitsInput" class="form-control" required>
+            <div class="form-text">Negative values are blocked by MySQL CHECK (units_available &ge; 0).</div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-crimson btn-sm">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Upsert Group Stock for Selected Bank -->
+  {% if selected_bank %}
+    <div class="modal fade" id="addGroupStockModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+          <form method="post" action="{{ url_for('update_inventory_stock') }}">
+            <div class="modal-header card-header-crimson">
+              <h6 class="modal-title">Set Stock &mdash; {{ selected_bank.bank_name }}</h6>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" name="bank_id" value="{{ selected_bank.bank_id }}">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Blood Group</label>
+                <select name="blood_group" class="form-select" required>
+                  {% for bg in blood_groups %}
+                    <option value="{{ bg }}">{{ bg }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="form-label fw-semibold">Units Available (&ge; 0)</label>
+                <input type="number" name="units_available" class="form-control" value="0" required>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-crimson btn-sm">Save Stock</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

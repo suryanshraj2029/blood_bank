@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Home | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <!-- Hero Quick Search Banner -->
+  <section class="hero-clinical mb-4">
+    <h1 class="mb-2">Real-Time Blood Bank &amp; Voluntary Donor Availability</h1>
+    <p class="text-muted mb-3">
+      Locate verified blood bank inventory and 90-day medically eligible donors across Karnataka in seconds.
+    </p>
+    <form action="{{ url_for('hospital_search') }}" method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white fw-semibold">City</span>
+          <input type="text" name="city" list="karnatakaCities" class="form-control"
+                 value="Bengaluru" placeholder="e.g. Bengaluru" required>
+          <datalist id="karnatakaCities">
+            {% for c in cities %}
+              <option value="{{ c }}">
+            {% endfor %}
+          </datalist>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white fw-semibold">Blood Group</span>
+          <select name="bg" class="form-select" required>
+            {% for bg in blood_groups %}
+              <option value="{{ bg }}" {% if bg == 'O-' %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-3">
+        <button type="submit" class="btn btn-crimson w-100 py-2">
+          Search Availability
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 4 Colored-Border KPI Cards -->
+  <section class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-value">{{ stats.bank_count }}</div>
+        <div class="kpi-label">Registered Blood Banks</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-value">{{ stats.total_units }}</div>
+        <div class="kpi-label">Total Units Available</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-red">
+        <div class="kpi-value">{{ stats.eligible_donors }}</div>
+        <div class="kpi-label">Active Eligible Donors</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-value">{{ stats.fulfillment_rate }}%</div>
+        <div class="kpi-label">Request Fulfillment Rate</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Network Blood Stock Overview (8 Blood Group Tiles) -->
+  <section class="card card-clinical">
+    <div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="fw-bold mb-0">Live Network Blood Stock Overview (Units Available)</h5>
+        <span class="small text-muted">
+          <span class="text-success fw-semibold">&#9632; Healthy (&ge; 20 units)</span>
+          &nbsp;&middot;&nbsp;
+          <span class="text-danger fw-semibold">&#9632; Low Stock (&lt; 20 units)</span>
+        </span>
+      </div>
+
+      <div class="row row-cols-2 row-cols-sm-4 row-cols-lg-8 g-2">
+        {% for tile in stock_tiles %}
+          <div class="col">
+            <div class="stock-tile {% if tile.units < 20 %}stock-low{% endif %}">
+              <div class="bg-code">{{ tile.blood_group }}</div>
+              <div class="bg-units">{{ tile.units }} Units</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

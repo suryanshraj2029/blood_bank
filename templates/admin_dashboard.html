@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="fw-bold mb-0">Administrator Overview &amp; Analytical Summary</h3>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('admin_inventory') }}" class="btn btn-outline-primary btn-sm fw-semibold">Manage Blood Banks &amp; Stock</a>
+      <a href="{{ url_for('admin_donations_log') }}" class="btn btn-outline-success btn-sm fw-semibold">Log Verified Donation</a>
+      <a href="{{ url_for('admin_requests') }}" class="btn btn-crimson btn-sm">Review Request Queue</a>
+    </div>
+  </div>
+
+  <!-- 4 KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-value">{{ kpis.bank_count }}</div>
+        <div class="kpi-label">Licensed Blood Banks</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-value">{{ kpis.total_units }} Units</div>
+        <div class="kpi-label">Network Stock Total</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-red">
+        <div class="kpi-value">{{ kpis.critical_pending }} Pending</div>
+        <div class="kpi-label">Critical Requests</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-value">{{ kpis.shortage_alerts_count }} Low</div>
+        <div class="kpi-label">City Shortage Alerts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 Side-by-Side Analytical Cards -->
+  <div class="row g-4">
+    <!-- Left Card: City-Wise Shortage Alerts -->
+    <div class="col-lg-6">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-crimson py-2 px-3">
+          City-Wise Blood Shortage Alerts (&lt; 5 Units)
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-clinical mb-0">
+              <thead>
+                <tr>
+                  <th>City</th>
+                  <th>Group</th>
+                  <th>Total Units</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if shortage_alerts %}
+                  {% for row in shortage_alerts %}
+                    <tr>
+                      <td class="fw-semibold">{{ row.city }}</td>
+                      <td><span class="badge bg-secondary">{{ row.blood_group }}</span></td>
+                      <td>{{ row.total_city_units }}</td>
+                      <td><span class="text-danger fw-bold">Low Stock</span></td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      All cities hold &ge; 5 units across every stocked blood group.
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Card: Blood Requests by Urgency & Status -->
+    <div class="col-lg-6">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-navy py-2 px-3">
+          Blood Requests by Urgency &amp; Status
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-clinical mb-0">
+              <thead>
+                <tr>
+                  <th>Urgency</th>
+                  <th>Total</th>
+                  <th>Pending</th>
+                  <th>Approved</th>
+                  <th>Fulfilled</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if urgency_summary %}
+                  {% for row in urgency_summary %}
+                    <tr>
+                      <td class="fw-bold
+                        {% if row.urgency == 'Critical' %}text-danger
+                        {% elif row.urgency == 'Urgent' %}text-warning
+                        {% else %}text-dark{% endif %}">
+                        {{ row.urgency }}
+                      </td>
+                      <td>{{ row.total_requests }}</td>
+                      <td>{{ row.pending_count }}</td>
+                      <td>{{ row.approved_count }}</td>
+                      <td>{{ row.fulfilled_count }}</td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-4">No blood requests recorded yet.</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Blood Units Available per Blood Group Across All Cities -->
+  <div class="card card-clinical mt-4">
+    <div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h6 class="fw-bold mb-0">Total Units Available per Blood Group (All Cities)</h6>
+        <span class="small text-muted">
+          <span class="text-success fw-semibold">&#9632; Healthy (&ge; 20 units)</span>
+          &nbsp;&middot;&nbsp;
+          <span class="text-danger fw-semibold">&#9632; Low Stock (&lt; 20 units)</span>
+        </span>
+      </div>
+      <div class="row row-cols-2 row-cols-sm-4 row-cols-lg-8 g-2">
+        {% for tile in stock_tiles %}
+          <div class="col">
+            <div class="stock-tile {% if tile.units < 20 %}stock-low{% endif %}">
+              <div class="bg-code">{{ tile.blood_group }}</div>
+              <div class="bg-units">{{ tile.units }} Units</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Subquery Analytical Reports (Section 5.4.3) -->
+  <div class="row g-4 mt-1">
+    <!-- Nested Subquery: Above-Average Stocked Blood Banks -->
+    <div class="col-lg-6">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-dark py-2 px-3">
+          Above-Average Stocked Blood Banks (Nested Subquery)
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-clinical mb-0">
+              <thead>
+                <tr>
+                  <th>Bank ID</th>
+                  <th>Blood Bank Name</th>
+                  <th>City</th>
+                  <th>Total Units</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if above_avg_banks %}
+                  {% for row in above_avg_banks %}
+                    <tr>
+                      <td>#{{ row.bank_id }}</td>
+                      <td class="fw-semibold">{{ row.bank_name }}</td>
+                      <td>{{ row.city }}</td>
+                      <td><span class="fw-bold text-success">{{ row.total_units }}</span></td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      All blood banks hold equal stock at the network average.
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Correlated Subquery: Top Active Donors Exceeding Group Average -->
+    <div class="col-lg-6">
+      <div class="card card-clinical h-100">
+        <div class="card-header card-header-green py-2 px-3">
+          Top Active Donors (&gt; Blood Group Avg &mdash; Correlated Subquery)
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-clinical mb-0">
+              <thead>
+                <tr>
+                  <th>Donor Name</th>
+                  <th>Group</th>
+                  <th>City</th>
+                  <th>Total Units Donated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if top_donors %}
+                  {% for row in top_donors %}
+                    <tr>
+                      <td class="fw-semibold">{{ row.full_name }}</td>
+                      <td><span class="badge bg-secondary">{{ row.blood_group }}</span></td>
+                      <td>{{ row.city }}</td>
+                      <td><span class="fw-bold text-success">{{ row.total_donated }}</span></td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      No donors currently exceed their blood group average.
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

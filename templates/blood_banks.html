@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Blood Banks Directory | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Licensed Blood Banks Directory</h3>
+    <a href="{{ url_for('hospital_search') }}" class="btn btn-crimson btn-sm">Emergency Blood Search</a>
+  </div>
+
+  <div class="card card-clinical">
+    <div class="card-header card-header-navy py-2 px-3">
+      Registered Blood Banks &amp; Total Stock Summary
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover table-clinical mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Bank Name</th>
+              <th>License No</th>
+              <th>Address</th>
+              <th>City</th>
+              <th>Contact Helpline</th>
+              <th>Total Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if banks %}
+              {% for b in banks %}
+                <tr>
+                  <td>{{ b.bank_id }}</td>
+                  <td class="fw-semibold">{{ b.bank_name }}</td>
+                  <td><code>{{ b.license_no }}</code></td>
+                  <td>{{ b.address }}</td>
+                  <td>{{ b.city }}</td>
+                  <td>{{ b.contact_no }}</td>
+                  <td><span class="badge bg-success">{{ b.total_units }} Units</span></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted py-4">No blood banks registered.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

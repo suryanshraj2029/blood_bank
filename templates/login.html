@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Login | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center my-4">
+    <div class="col-md-7 col-lg-5">
+      <div class="card card-clinical">
+        <div class="card-header card-header-dark py-3">
+          <h5 class="mb-0">Secure Portal Sign In (RBAC Authenticated)</h5>
+        </div>
+        <div class="card-body p-4">
+          <form method="post" action="{{ url_for('login') }}" class="needs-clinical-validation" novalidate>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="loginEmail">Email Address</label>
+              <input type="email" class="form-control" id="loginEmail" name="email"
+                     placeholder="admin@bmsitbloodportal.org" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="loginPassword">Password</label>
+              <input type="password" class="form-control" id="loginPassword" name="password"
+                     placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn btn-crimson w-100 py-2 mb-3">
+              Sign In to Dashboard
+            </button>
+          </form>
+
+          <div class="routing-info-box mb-3">
+            <strong>Role-Based Routing Active:</strong><br>
+            Admin &rarr; <code>/admin/dashboard</code> | Donor &rarr; <code>/donor/dashboard</code> | Hospital &rarr; <code>/hospital/search</code>
+          </div>
+
+          <div class="border rounded p-3 bg-light small">
+            <div class="fw-semibold mb-1">Demo Credentials (Seeded):</div>
+            <div>Admin: <code>admin@bmsitbloodportal.org</code> / <code>admin123</code></div>
+            <div>Hospital: <code>hospital@bmsitbloodportal.org</code> / <code>hospital123</code></div>
+            <div>Donor: <code>ananya.rao@example.com</code> / <code>donor123</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Blood Request Queue | Blood Bank & Donor Availability Portal{% endblock %}
+
+{% block content %}
+  <div class="card card-clinical">
+    <div class="card-header card-header-crimson py-3">
+      <h6 class="mb-0">
+        Prioritized Hospital Blood Requisition Queue (Ordered by Critical &rarr; Urgent &rarr; Normal)
+      </h6>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover table-clinical mb-0">
+          <thead>
+            <tr>
+              <th>Req</th>
+              <th>Patient</th>
+              <th>Blood Bank</th>
+              <th>Grp</th>
+              <th>Qty</th>
+              <th>Stock</th>
+              <th>Urgency</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if requests_list %}
+              {% for req in requests_list %}
+                <tr>
+                  <td class="fw-semibold">#{{ req.request_id }}</td>
+                  <td>{{ req.patient_name }}</td>
+                  <td>{{ req.bank_name }}</td>
+                  <td><span class="badge bg-secondary">{{ req.blood_group }}</span></td>
+                  <td class="fw-semibold">{{ req.units_required }}</td>
+                  <td class="small {% if req.bank_stock < req.units_required %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                    {{ req.bank_stock }}
+                  </td>
+                  <td class="fw-bold
+                    {% if req.urgency == 'Critical' %}text-danger
+                    {% elif req.urgency == 'Urgent' %}text-warning
+                    {% else %}text-dark{% endif %}">
+                    {{ req.urgency }}
+                  </td>
+                  <td class="fw-semibold
+                    {% if req.status == 'Approved' %}text-success
+                    {% elif req.status == 'Fulfilled' %}text-primary
+                    {% elif req.status == 'Rejected' %}text-danger
+                    {% else %}text-warning{% endif %}">
+                    {{ req.status }}
+                  </td>
+                  <td>
+                    {% if req.status == 'Pending' %}
+                      <div class="d-flex flex-wrap gap-1">
+                        <form method="post" action="{{ url_for('approve_blood_request', request_id=req.request_id) }}">
+                          <button type="submit" class="btn btn-sm btn-outline-success fw-semibold">
+                            [Approve]
+                          </button>
+                        </form>
+                        <form method="post" action="{{ url_for('reject_blood_request', request_id=req.request_id) }}">
+                          <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold">
+                            [Reject]
+                          </button>
+                        </form>
+                      </div>
+                    {% elif req.status == 'Approved' %}
+                      <form method="post" action="{{ url_for('fulfill_blood_request', request_id=req.request_id) }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary fw-semibold">
+                          [Fulfill]
+                        </button>
+                      </form>
+                    {% elif req.status == 'Fulfilled' %}
+                      <span class="text-muted small">Completed</span>
+                    {% else %}
+                      <span class="text-muted small">{{ req.status }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="9" class="text-center text-muted py-4">
+                  No blood requests in queue.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

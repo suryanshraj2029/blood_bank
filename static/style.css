@@ -1,0 +1,281 @@
+/* Blood Bank & Donor Availability Portal - Clinical UI Stylesheet */
+
+:root {
+  --bb-crimson: #b52333;
+  --bb-crimson-dark: #8e1926;
+  --bb-maroon-pill: #7a1420;
+  --bb-navy: #1e4976;
+  --bb-green: #198754;
+  --bb-hero-bg: #fff5f5;
+  --bb-hero-border: #f5c2c7;
+  --bb-bg: #f8f9fa;
+}
+
+body {
+  background-color: var(--bb-bg);
+  color: #212529;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Navbar */
+.navbar-clinical {
+  background-color: var(--bb-crimson);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.navbar-clinical .navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #ffffff;
+}
+
+.navbar-clinical .nav-link {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.375rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar-clinical .nav-link:hover,
+.navbar-clinical .nav-link.active {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.role-pill-badge {
+  background-color: var(--bb-maroon-pill);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Hero Section */
+.hero-clinical {
+  background-color: var(--bb-hero-bg);
+  border: 1px solid var(--bb-hero-border);
+  border-radius: 0.75rem;
+  padding: 2rem 2rem;
+}
+
+.hero-clinical h1 {
+  color: var(--bb-crimson);
+  font-weight: 700;
+  font-size: 1.85rem;
+}
+
+/* Colored-border KPI Cards */
+.kpi-card {
+  border-radius: 0.65rem;
+  border-width: 2px;
+  border-style: solid;
+  padding: 1.15rem 1rem;
+  text-align: center;
+  height: 100%;
+  transition: transform 0.15s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+.kpi-card .kpi-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 0.3rem;
+}
+
+.kpi-card .kpi-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #495057;
+}
+
+.kpi-blue {
+  background-color: #eef5ff;
+  border-color: #0d6efd;
+}
+.kpi-blue .kpi-value { color: #0d6efd; }
+
+.kpi-green {
+  background-color: #eefaf3;
+  border-color: #198754;
+}
+.kpi-green .kpi-value { color: #198754; }
+
+.kpi-red {
+  background-color: #fff1f2;
+  border-color: #dc3545;
+}
+.kpi-red .kpi-value { color: #dc3545; }
+
+.kpi-purple {
+  background-color: #f5f0ff;
+  border-color: #6f42c1;
+}
+.kpi-purple .kpi-value { color: #6f42c1; }
+
+.kpi-orange {
+  background-color: #fff8eb;
+  border-color: #fd7e14;
+}
+.kpi-orange .kpi-value { color: #d96b08; }
+
+/* Blood Group Stock Tiles */
+.stock-tile {
+  border-radius: 0.55rem;
+  border: 2px solid #198754;
+  background-color: #f4fbf7;
+  padding: 0.9rem 0.5rem;
+  text-align: center;
+  height: 100%;
+}
+
+.stock-tile.stock-low {
+  border-color: #dc3545;
+  background-color: #fff5f5;
+}
+
+.stock-tile .bg-code {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #212529;
+}
+
+.stock-tile .bg-units {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #198754;
+}
+
+.stock-tile.stock-low .bg-units {
+  color: #dc3545;
+}
+
+@media (min-width: 992px) {
+  .row-cols-lg-8 > * {
+    flex: 0 0 auto;
+    width: 12.5%;
+  }
+}
+
+/* Clinical Card Headers */
+.card-clinical {
+  border: 1px solid #dee2e6;
+  border-radius: 0.65rem;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.card-header-crimson {
+  background-color: var(--bb-crimson);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.card-header-navy {
+  background-color: var(--bb-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.card-header-green {
+  background-color: var(--bb-green);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.card-header-dark {
+  background-color: #212529;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Buttons */
+.btn-crimson {
+  background-color: var(--bb-crimson);
+  border-color: var(--bb-crimson);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-crimson:hover,
+.btn-crimson:focus {
+  background-color: var(--bb-crimson-dark);
+  border-color: var(--bb-crimson-dark);
+  color: #ffffff;
+}
+
+/* Donor Availability Switch Box */
+.availability-box {
+  background-color: #eefaf3;
+  border: 1px solid #badbcc;
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+}
+
+.availability-box.is-unavailable {
+  background-color: #fff5f5;
+  border-color: #f5c2c7;
+}
+
+.form-switch .form-check-input {
+  width: 3rem;
+  height: 1.5rem;
+  cursor: pointer;
+}
+
+/* Tables */
+.table-clinical thead th {
+  background-color: #212529;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  border-color: #343a40;
+  white-space: nowrap;
+}
+
+.table-clinical tbody td {
+  vertical-align: middle;
+  font-size: 0.92rem;
+}
+
+/* Info Banner */
+.sql-banner {
+  background-color: #e7f1ff;
+  border: 1px solid #b6d4fe;
+  color: #084298;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.routing-info-box {
+  background-color: #e7f1ff;
+  border: 1px solid #b6d4fe;
+  color: #084298;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+}
+
+footer {
+  background-color: #ffffff;
+  border-top: 1px solid #e9ecef;
+  color: #6c757d;
+  font-size: 0.85rem;
+}
