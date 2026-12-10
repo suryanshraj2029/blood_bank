@@ -44,6 +44,7 @@ def get_db_connection():
         password=os.environ.get("MYSQL_PASSWORD", ""),
         database=os.environ.get("MYSQL_DB", "blood_bank_portal"),
         autocommit=False,
+        connection_timeout=5,
     )
 
 
@@ -185,8 +186,8 @@ def home():
         db_cities = [row["city"] for row in cursor.fetchall()]
         if db_cities:
             cities = db_cities
-    except mysql.connector.OperationalError:
-        flash("Database connection unavailable. Please verify MySQL 8.0 is running.", "warning")
+    except mysql.connector.Error:
+        flash("Database connection unavailable. Please verify MySQL 8.0 is running or configured.", "warning")
     finally:
         close_resources(cursor, conn)
 
@@ -272,13 +273,7 @@ def register():
         )
         return redirect(url_for("login"))
 
-    except mysql.connector.OperationalError:
-        if conn:
-            conn.rollback()
-        flash("Database connection unavailable. Please retry shortly.", "warning")
-        return render_template("register.html", form_data=form_data), 503
-
-    except (mysql.connector.IntegrityError, mysql.connector.DatabaseError) as err:
+    except mysql.connector.IntegrityError as err:
         if conn:
             conn.rollback()
         if err.errno == errorcode.ER_DUP_ENTRY:
@@ -286,14 +281,21 @@ def register():
                 f"ERROR (IntegrityError 1062): An account with email '{email}' already exists.",
                 "danger",
             )
-        elif err.errno == 3819:
+        else:
+            flash(f"Registration integrity error: {err.msg}", "danger")
+        return render_template("register.html", form_data=form_data), 400
+
+    except mysql.connector.Error as err:
+        if conn:
+            conn.rollback()
+        if err.errno == 3819:
             flash(
                 "ERROR (CHECK Constraint 3819): Donor eligibility requires Age 18-65 years and Weight >= 50.00 kg.",
                 "danger",
             )
-        else:
-            flash(f"Registration integrity error: {err.msg}", "danger")
-        return render_template("register.html", form_data=form_data), 400
+            return render_template("register.html", form_data=form_data), 400
+        flash("Database connection unavailable. Please retry shortly.", "warning")
+        return render_template("register.html", form_data=form_data), 503
 
     finally:
         close_resources(cursor, conn)
@@ -342,7 +344,7 @@ def login():
         flash(f"Welcome back, {user['full_name']} ({user['role']}).", "success")
         return redirect(dashboard_url_for_role(user["role"]))
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable. Please verify MySQL 8.0 is running.", "warning")
         return render_template("login.html"), 503
 
@@ -423,7 +425,7 @@ def donor_dashboard():
             )
             donations = cursor.fetchall()
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -476,7 +478,7 @@ def donor_toggle_availability():
         flash(f"Real-time donor availability updated to {status_label}.", "success")
         return redirect(url_for("donor_dashboard"))
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         if wants_json:
@@ -538,12 +540,12 @@ def donor_update_profile():
         session["city"] = city
         flash("Medical profile updated successfully.", "success")
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.IntegrityError as err:
         if conn:
             conn.rollback()
-        flash("Database connection unavailable.", "warning")
+        flash(f"Integrity error updating profile: {err.msg}", "danger")
 
-    except (mysql.connector.IntegrityError, mysql.connector.DatabaseError) as err:
+    except mysql.connector.Error as err:
         if conn:
             conn.rollback()
         if err.errno == 3819:
@@ -552,7 +554,7 @@ def donor_update_profile():
                 "danger",
             )
         else:
-            flash(f"Integrity error updating profile: {err.msg}", "danger")
+            flash("Database connection unavailable.", "warning")
 
     finally:
         close_resources(cursor, conn)
@@ -594,7 +596,7 @@ def hospital_search():
         if db_cities:
             cities = db_cities
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -651,20 +653,21 @@ def submit_blood_request():
             return redirect(url_for("hospital_requests"))
         return redirect(url_for("admin_requests"))
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.IntegrityError as err:
         if conn:
             conn.rollback()
-        flash("Database connection unavailable.", "warning")
+        if err.errno == 1452:
+            flash("ERROR (Foreign Key 1452): Referenced blood bank does not exist.", "danger")
+        else:
+            flash(f"Integrity error submitting request: {err.msg}", "danger")
 
-    except (mysql.connector.IntegrityError, mysql.connector.DatabaseError) as err:
+    except mysql.connector.Error as err:
         if conn:
             conn.rollback()
         if err.errno == 3819:
             flash("ERROR (CHECK Constraint 3819): Units required must be greater than 0.", "danger")
-        elif err.errno == 1452:
-            flash("ERROR (Foreign Key 1452): Referenced blood bank does not exist.", "danger")
         else:
-            flash(f"Integrity error submitting request: {err.msg}", "danger")
+            flash("Database connection unavailable.", "warning")
 
     finally:
         close_resources(cursor, conn)
@@ -701,7 +704,7 @@ def hospital_requests():
         cursor.execute("SELECT bank_id, bank_name, city FROM blood_banks ORDER BY city, bank_name")
         banks = cursor.fetchall()
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -736,7 +739,7 @@ def cancel_hospital_request(request_id: int):
                 f"Request #{request_id} could not be cancelled (already processed or not found).",
                 "warning",
             )
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable.", "warning")
@@ -769,7 +772,7 @@ def blood_banks_directory():
             """
         )
         banks = cursor.fetchall()
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -910,7 +913,7 @@ def admin_dashboard():
             {"blood_group": bg, "units": totals_map.get(bg, 0)} for bg in BLOOD_GROUPS
         ]
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -964,7 +967,7 @@ def admin_inventory():
             )
             inventory_rows = cursor.fetchall()
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -1039,7 +1042,7 @@ def add_blood_bank():
             flash(f"Data integrity violation: {err.msg}", "danger")
         return render_template("add_blood_bank.html", form_data=form_data), 409
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable. Please retry shortly.", "warning")
@@ -1091,7 +1094,7 @@ def edit_blood_bank(bank_id: int):
         else:
             flash(f"Integrity error updating blood bank: {err.msg}", "danger")
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable.", "warning")
@@ -1132,7 +1135,7 @@ def delete_blood_bank(bank_id: int):
         else:
             flash(f"Integrity error deleting blood bank: {err.msg}", "danger")
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable.", "warning")
@@ -1189,12 +1192,12 @@ def update_inventory_stock():
         conn.commit()
         flash(f"Stock updated successfully to {units_available} units.", "success")
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.IntegrityError as err:
         if conn:
             conn.rollback()
-        flash("Database connection unavailable.", "warning")
+        flash(f"Integrity error updating stock: {err.msg}", "danger")
 
-    except (mysql.connector.IntegrityError, mysql.connector.DatabaseError) as err:
+    except mysql.connector.Error as err:
         if conn:
             conn.rollback()
         if err.errno == 3819:
@@ -1203,7 +1206,7 @@ def update_inventory_stock():
                 "danger",
             )
         else:
-            flash(f"Integrity error updating stock: {err.msg}", "danger")
+            flash("Database connection unavailable.", "warning")
 
     finally:
         close_resources(cursor, conn)
@@ -1288,13 +1291,13 @@ def admin_donations_log():
             )
             return redirect(url_for("admin_donations_log"))
 
-        except mysql.connector.OperationalError:
+        except mysql.connector.IntegrityError as err:
             if conn:
                 conn.rollback()
-            flash("Database connection unavailable.", "warning")
+            flash(f"Integrity error logging donation: {err.msg}", "danger")
             return redirect(url_for("admin_donations_log"))
 
-        except (mysql.connector.IntegrityError, mysql.connector.DatabaseError) as err:
+        except mysql.connector.Error as err:
             if conn:
                 conn.rollback()
             if err.errno == 3819:
@@ -1303,7 +1306,7 @@ def admin_donations_log():
                     "danger",
                 )
             else:
-                flash(f"Integrity error logging donation: {err.msg}", "danger")
+                flash("Database connection unavailable.", "warning")
             return redirect(url_for("admin_donations_log"))
 
         finally:
@@ -1344,7 +1347,7 @@ def admin_donations_log():
         )
         recent_donations = cursor.fetchall()
 
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -1383,7 +1386,7 @@ def admin_requests():
             """
         )
         requests_list = cursor.fetchall()
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         flash("Database connection unavailable.", "warning")
     finally:
         close_resources(cursor, conn)
@@ -1516,7 +1519,7 @@ def reject_blood_request(request_id: int):
             flash(f"Request #{request_id} marked as Rejected.", "warning")
         else:
             flash(f"Request #{request_id} could not be rejected (not Pending).", "info")
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable.", "warning")
@@ -1547,7 +1550,7 @@ def fulfill_blood_request(request_id: int):
             flash(f"Request #{request_id} marked as Fulfilled.", "success")
         else:
             flash(f"Request #{request_id} must be Approved before marking Fulfilled.", "info")
-    except mysql.connector.OperationalError:
+    except mysql.connector.Error:
         if conn:
             conn.rollback()
         flash("Database connection unavailable.", "warning")
